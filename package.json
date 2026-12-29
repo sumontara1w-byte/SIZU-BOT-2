@@ -1,17 +1,16 @@
 {
   "name": "goatbot-pro",
-  "version": "7.1.5",
-  "description": "OmegA-customized Facebook Messenger bot framework based on Goat Bot V2 (originally by NTKhang).",
+  "version": "7.1.0",
+  "description": "Enhanced Facebook Messenger bot framework, forked and modified by EryXenX from Goat Bot V2 (originally by NTKhang).",
   "main": "index.js",
   "engines": {
     "node": "20.x",
     "npm": ">=7.0.0"
   },
   "dependencies": {
-    "@nirzon-islam/omega-fca": "latest",
-    "@signalapp/libsignal-client": "0.70.0",
+    "@eryxenxdev/fca-v2": "^1.0.9",
     "axios": "^1.4.0",
-    "bcrypt": "^5.0.0",
+    "bcrypt": "^5.0.1",
     "body-parser": "^1.20.1",
     "canvas": "^3.2.0",
     "chalk": "^4.1.2",
@@ -52,11 +51,7 @@
   "scripts": {
     "start": "node index.js",
     "dev": "NODE_ENV=development node index.js",
-    "prod": "NODE_ENV=production node index.js",
-    "test:secure-session": "node --test bot/login/secureSession.test.js",
-    "test:fca-provider": "node --test bot/login/fcaProvider.test.js",
-    "test:e2ee-identity": "node --test bot/login/e2eeIdentity.test.js",
-    "test:e2ee-diagnostics": "node --test bot/login/e2eeDiagnostics.test.js"
+    "prod": "NODE_ENV=production node index.js"
   },
   "author": "NTKhang",
   "license": "MIT",
@@ -68,5 +63,10 @@
   "bugs": {
     "url": "https://github.com/ntkhang03/Goat-Bot-V2/issues"
   },
-  "homepage": "https://github.com/ntkhang03/Goat-Bot-V2#readme"
+  "homepage": "https://github.com/ntkhang03/Goat-Bot-V2#readme",
+  "allowScripts": {
+    "bcrypt": true,
+    "canvas": true,
+    "sqlite3": true
+  }
 }
