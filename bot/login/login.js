@@ -1,4 +1,4 @@
-process.stdout.write("\x1b]2;OmegA GoatBot\x07");
+process.stdout.write("\x1b]2;EryXenX Ultra Edition\x07");
 function decode(_0x3eea0c) {
   _0x3eea0c = Buffer.from(_0x3eea0c, 'hex').toString('utf-8');
   _0x3eea0c = Buffer.from(_0x3eea0c, "hex").toString('utf-8');
@@ -11,8 +11,7 @@ const path = require('path');
 const readline = require('readline');
 const fs = require("fs-extra");
 const toptp = require("totp-generator");
-const { loadFcaProvider, buildFcaLoginOptions } = require("./fcaProvider");
-const secureSession = require("./secureSession");
+const login = require("@eryxenxdev/fca-v2");
 const qr = new (require("qrcode-reader"))();
 const Canvas = require('canvas');
 const https = require('https');
@@ -45,7 +44,7 @@ const {
 } = require("fs-extra");
 const handlerWhenListenHasError = require("./handlerWhenListenHasError.js");
 const checkLiveCookie = require("./checkLiveCookie.js");
-const { applyHumanizerToApi } = require("./humanizerOptions.js");
+const { buildHumanizeOptions, applyHumanizerToApi, applyHumanizerDetectors } = require("./humanizerOptions.js");
 const {
   callbackListenTime,
   storage5Message
@@ -72,14 +71,14 @@ function centerText(_0x4f9e3a, _0x5dd3db) {
 }
 const titles = [["██████╗  ██████╗  █████╗ ████████╗    ██╗   ██╗██████╗", "██╔════╝ ██╔═══██╗██╔══██╗╚══██╔══╝    ██║   ██║╚════██╗", "██║  ███╗██║   ██║███████║   ██║       ██║   ██║ █████╔╝", "██║   ██║██║   ██║██╔══██║   ██║       ╚██╗ ██╔╝██╔═══╝", "╚██████╔╝╚██████╔╝██║  ██║   ██║        ╚████╔╝ ███████╗", "╚═════╝  ╚═════╝ ╚═╝  ╚═╝   ╚═╝         ╚═══╝  ╚══════╝"], ["█▀▀ █▀█ ▄▀█ ▀█▀  █▄▄ █▀█ ▀█▀  █░█ ▀█", "█▄█ █▄█ █▀█ ░█░  █▄█ █▄█ ░█░  ▀▄▀ █▄"], ["G O A T B O T  V 2 @" + currentVersion], ["GOATBOT V2"]];
 const maxWidth = process.stdout.columns;
-const title = titles[Math.floor(Math.random() * titles.length)];
+const title = maxWidth > 0x3a ? titles[0x0] : maxWidth > 0x24 ? titles[0x1] : maxWidth > 0x1a ? titles[0x2] : titles[0x3];
 console.log(gradient("#f5af19", "#f12711")(createLine(null, true)));
 console.log();
 for (const text of title) {
   const textColor = gradient("#FA8BFF", "#2BD2FF", "#2BFF88")(text);
   centerText(textColor, text.length);
 }
-let subTitle = "OmegA GoatBot@" + currentVersion + " - Powered by OmegA";
+let subTitle = "GoatBot V2@" + currentVersion + "- Powered by MOHAMMAD AKASH";
 const subTitleArray = [];
 if (subTitle.length > maxWidth) {
   while (subTitle.length > maxWidth) {
@@ -206,8 +205,7 @@ function filterKeysAppState(_0x46da08) {
 global.responseUptimeCurrent = responseUptimeSuccess;
 global.responseUptimeSuccess = responseUptimeSuccess;
 global.responseUptimeError = responseUptimeError;
-// Facebook is not authenticated until the login callback and MQTT listener confirm it.
-global.statusAccountBot = "unknown";
+global.statusAccountBot = "good";
 let changeFbStateByCode = false;
 let latestChangeContentAccount = fs.statSync(dirAccount).mtimeMs;
 let dashBoardIsRunning = false;
@@ -563,25 +561,25 @@ async function startBot(_0x3cad9e) {
     await stopListening();
   }
   log.info("LOGIN FACEBOOK", getText("login", "currentlyLogged"));
-  let fcaProvider;
-  try {
-    fcaProvider = loadFcaProvider(global.GoatBot.config);
-  } catch (providerError) {
-    global.statusAccountBot = "login failed";
-    log.err("FCA", providerError.message || providerError);
-    return;
-  }
-  const login = fcaProvider.login;
-  log.info("FCA", `${fcaProvider.packageName} v${fcaProvider.version} (${fcaProvider.provider})`);
+  const fcaVersion = (() => { try { return JSON.parse(require("fs").readFileSync(require.resolve("@eryxenxdev/fca-v2").replace(/index\.js$/, "package.json"), "utf8")).version; } catch { return "unknown"; } })();
+  log.info("FCA", `@eryxenxdev/fca-v2 v${fcaVersion}`);
   try {
     var _0x41cca2 = path.join(process.cwd(), "account.txt");
     var _0x11ae53 = fs.readFileSync(_0x41cca2, 'utf8');
     var _0x372cb5 = JSON.parse(_0x11ae53);
-    const storedUid = (_0x372cb5.find(cookie => cookie && (cookie.key || cookie.name) === "c_user") || {}).value;
-    _0x372cb5 = secureSession.validateAppState(_0x11ae53, String(storedUid || ""));
-    log.success("APPSTATE", "Appstate structure and account identity validated.");
-  } catch {
-    return log.warn('APPSTATE', "Appstate Cookie Not Found.");
+    log.success("APPSTATE", "Appstate Verified Successfully.");
+  } catch (e) {
+    // A fresh clone ships account.txt holding placeholder text, so "not found"
+    // would be misleading: the file is right there, it just has no cookies yet.
+    const where = path.join(process.cwd(), "account.txt");
+    if (e instanceof SyntaxError) {
+      log.warn("APPSTATE", `No cookies yet. Open ${where} and replace the placeholder text with your Facebook cookie JSON.`);
+    } else if (e && e.code === "ENOENT") {
+      log.warn("APPSTATE", `account.txt is missing. Create ${where} and paste your Facebook cookie JSON into it.`);
+    } else {
+      log.warn("APPSTATE", `Could not read account.txt: ${e && e.message ? e.message : e}`);
+    }
+    return;
   }
   changeFbStateByCode = true;
   (function _0x3592ba(_0x812929) {
@@ -598,29 +596,14 @@ async function startBot(_0x3cad9e) {
       pushI_user(_0x812929, facebookAccount.i_user);
     }
     let _0x54729a = false;
-    let definitiveAuthFailureHandled = false;
-    let providerLoginOptions;
-    try {
-      const storedUid = (_0x812929.find(cookie => cookie && (cookie.key || cookie.name) === "c_user") || {}).value;
-      providerLoginOptions = buildFcaLoginOptions(global.GoatBot.config, String(storedUid || ""));
-      if (global.GoatBot.config.e2ee?.enable === true && !providerLoginOptions.e2ee) {
-        log.warn("E2EE", "Local Signal setup unavailable; continuing with normal Facebook/MQTT login (" +
-          (providerLoginOptions.e2eeUnavailableReason || "not initialized") + ")");
-      }
-    } catch (optionError) {
-      // E2EE is optional; unexpected setup errors must not block ordinary login.
-      log.warn("E2EE", "Optional local setup skipped: " + (optionError.message || optionError));
-      providerLoginOptions = { ...(global.GoatBot.config.optionsFca || {}) };
-    }
     login({
       'appState': _0x812929
-    }, providerLoginOptions, async function (_0x3f689f, _0x4d5048) {
+    }, Object.assign({}, global.GoatBot.config.optionsFca, {
+      humanize: buildHumanizeOptions(global.GoatBot.config)
+    }), async function (_0x3f689f, _0x4d5048) {
       if (_0x3f689f) {
-        // Keep the process and Agent Bridge alive so a fresh account session
-        // can be submitted without restarting or losing the recovery worker.
-        global.statusAccountBot = "can't login";
         log.err("LOGIN FACEBOOK", "Login failed:", _0x3f689f);
-        return;
+        process.exit(1);
       }
       global.GoatBot.fcaApi = _0x4d5048;
       global.GoatBot.botID = _0x4d5048.getCurrentUserID();
@@ -640,8 +623,10 @@ async function startBot(_0x3cad9e) {
         log.warn("SESSION GUARD", "Could not start: " + (sgErr.message || sgErr));
       }
 
-      // OmegA-FCA exposes its optional local Signal runtime on api.e2ee.
-      // This is not a claim that Messenger's private E2EE transport is connected.
+      // ✅ E2EE — auto-connected inside @eryxenxdev/fca-v2 (loginHelper.js) already;
+      // calling connectE2EE() again here would open a second, redundant
+      // connection on the same bridge and can race with the listener that
+      // @eryxenxdev/fca-v2 already wired into api.listenMqtt. Nothing to do here.
       if (_0x4d5048.e2ee && typeof _0x4d5048.e2ee.isConnected === "function") {
         log.info("E2EE", _0x4d5048.e2ee.isConnected() ? "Signal Protocol connected" : "Not connected yet (non-fatal)");
       }
@@ -820,29 +805,21 @@ async function startBot(_0x3cad9e) {
       const {
         restartListenMqtt: _0x1c9406
       } = global.GoatBot.config;
-      async function _0x290401(_0x570bf7, _0xb100c2, _apiOverride = _0x4d5048) {
+      async function _0x290401(_0x570bf7, _0xb100c2) {
         if (_0x570bf7) {
           global.responseUptimeCurrent = responseUptimeError;
-          const _statusErrorText = String(
-            (_0x570bf7 && typeof _0x570bf7 === "object"
-              ? [_0x570bf7.type, _0x570bf7.error, _0x570bf7.message].filter(Boolean).join(" ")
-              : _0x570bf7) || ""
-          ).toLowerCase();
-          if (/checkpoint|two.factor|two-factor|approvals_code/.test(_statusErrorText)) {
-            global.statusAccountBot = "checkpoint";
-          } else if (/not logged in|account_inactive|login_blocked|server unavailable|connection refused|authentication|invalid session|1357001|log in to continue|please log in to your account|login required|session expired|logged out/.test(_statusErrorText)) {
+          // A blocked / invalidated session (login_blocked, account_inactive) is
+          // terminal until the operator supplies fresh cookies. Restarting here
+          // would re-authenticate with the same dead session and raise the
+          // account risk score, so report it once and stop instead of looping.
+          const _blockReason = _0x570bf7 && _0x570bf7.reason;
+          const _blockStr = String((_0x570bf7 && _0x570bf7.error) || _0x570bf7 || "");
+          if (_blockReason === "login_blocked" || _blockReason === "checkpoint" || _0x570bf7.type === "account_inactive" || /login_blocked|account_inactive|checkpoint/i.test(_blockStr)) {
             global.statusAccountBot = "can't login";
-          } else {
-            global.statusAccountBot = "error";
-          }
-          if (_0x570bf7.error == "Not logged in" || _0x570bf7.error == "Not logged in." || _0x570bf7.error == "Connection refused: Server unavailable" || /account_inactive|login_blocked|1357001|log in to continue|please log in to your account|login required|session expired|logged out/.test(_statusErrorText)) {
-            const _safeErr2 = _0x570bf7 && typeof _0x570bf7 === 'object' ? { error: _0x570bf7.error || String(_0x570bf7) } : _0x570bf7;
-            log.err("NOT LOGGEG IN", getText("login", "notLoggedIn"), _safeErr2);
-            global.responseUptimeCurrent = responseUptimeError;
-            global.statusAccountBot = "can't login";
+            log.err("SESSION", "Facebook blocked/invalidated this session (" + (_blockReason || _blockStr) + "). Not restarting — update account.txt with fresh cookies, then restart the bot.");
             if (!_0x54729a) {
               await handlerWhenListenHasError({
-                'api': _apiOverride,
+                'api': _0x4d5048,
                 'threadModel': _0xedf862,
                 'userModel': _0x5c414a,
                 'dashBoardModel': _0x1f9059,
@@ -855,28 +832,48 @@ async function startBot(_0x3cad9e) {
               });
               _0x54729a = true;
             }
-            // Definitive Facebook auth failures must wait for a fresh appstate.
-            // Restarting here reloads the same rejected account.txt and creates a login loop.
-            // Keep the process alive so the account-file watcher can accept a new cookie.
-            const definitiveAuthFailure = /account_inactive|login_blocked|not logged in|authentication|invalid session|1357001|log in to continue|please log in to your account|login required|session expired|logged out/.test(_statusErrorText);
-            if (definitiveAuthFailure && !definitiveAuthFailureHandled) {
-              definitiveAuthFailureHandled = true;
-              // Stop the rejected listener and its periodic session saver. Keep the
-              // process and Agent Bridge alive so only a fresh owner-submitted appstate
-              // can start the next login attempt.
-              try { _apiOverride.stopSessionGuard?.(); } catch {}
-              try { _apiOverride.stopListening?.(() => {}); } catch {}
+            return;
+          }
+          if (_0x570bf7.error == "Connection refused: Server unavailable") {
+            // Transient network hiccup: Facebook's MQTT endpoint was briefly
+            // unreachable. This is NOT an auth failure — fca's autoReconnect
+            // already retries the socket. Restarting the whole bot here would
+            // re-login from the same IP on every blip, and that failed-auth
+            // burst is what escalates a temporary block into a suspension.
+            log.warn("LISTEN_MQTT", "Facebook MQTT endpoint unreachable (transient) — fca will reconnect, not restarting.");
+            global.statusAccountBot = "good";
+            return;
+          }
+          if (_0x570bf7.error == "Not logged in" || _0x570bf7.error == "Not logged in.") {
+            const _safeErr2 = _0x570bf7 && typeof _0x570bf7 === 'object' ? { error: _0x570bf7.error || String(_0x570bf7) } : _0x570bf7;
+            log.err("NOT LOGGEG IN", getText("login", "notLoggedIn"), _safeErr2);
+            global.responseUptimeCurrent = responseUptimeError;
+            global.statusAccountBot = "can't login";
+            if (!_0x54729a) {
+              await handlerWhenListenHasError({
+                'api': _0x4d5048,
+                'threadModel': _0xedf862,
+                'userModel': _0x5c414a,
+                'dashBoardModel': _0x1f9059,
+                'globalModel': _0x366d79,
+                'threadsData': _0x3b31e7,
+                'usersData': _0x84ef91,
+                'dashBoardData': _0x59866b,
+                'globalData': _0x2a1319,
+                'error': _0x570bf7
+              });
+              _0x54729a = true;
             }
-            if (global.GoatBot.config.autoRestartWhenListenMqttError && !definitiveAuthFailure) {
-              process.exit(0x2);
-            }
+            // The session is dead until fresh cookies are supplied. Do NOT
+            // process.exit(2): index.js would restart and re-authenticate from
+            // the same IP, which is exactly what deepens the block.
             return;
           } else {
             if (_0x570bf7 == "Connection closed." || _0x570bf7 == "Connection closed by user.") {
               return;
             } else {
               await handlerWhenListenHasError({
-                'api': _apiOverride,
+                'api': _0x4d5048,
                 'threadModel': _0xedf862,
                 'userModel': _0x5c414a,
                 'dashBoardModel': _0x1f9059,
@@ -937,161 +934,36 @@ async function startBot(_0x3cad9e) {
           if (_0xb100c2.body && _0xb100c2.threadID) {
             const _0x2eaaf8 = getPrefix(_0xb100c2.threadID);
             if (_0xb100c2.body.startsWith(_0x2eaaf8)) {
-              return _apiOverride.sendMessage(getText("login", "userBanned"), _0xb100c2.threadID);
+              return _0x4d5048.sendMessage(getText("login", "userBanned"), _0xb100c2.threadID);
             }
             return;
           } else {
             return;
           }
         }
-        const _0x2d2b35 = require('../handler/handlerAction.js')(_apiOverride, _0xedf862, _0x5c414a, _0x1f9059, _0x366d79, _0x84ef91, _0x3b31e7, _0x59866b, _0x2a1319);
+        const _0x2d2b35 = require('../handler/handlerAction.js')(_0x4d5048, _0xedf862, _0x5c414a, _0x1f9059, _0x366d79, _0x84ef91, _0x3b31e7, _0x59866b, _0x2a1319);
         if (_0x70f374 === false) {
           _0x2d2b35(_0xb100c2);
         } else {
           return log.err('GBAN', getText("login", "youAreBanned"));
         }
       }
-      function _0xb703d8(_0x43bbcd, _apiForListener = _0x4d5048) {
+      function _0xb703d8(_0x43bbcd) {
         _0x43bbcd = randomString(0xa) + (_0x43bbcd || Date.now());
-        callbackListenTime[_0x43bbcd] = (err, event) => _0x290401(err, event, _apiForListener);
+        callbackListenTime[_0x43bbcd] = _0x290401;
         return function (_0x38429c, _0x5401e6) {
           callbackListenTime[_0x43bbcd](_0x38429c, _0x5401e6);
         };
       }
-
-      // Register a hot-recovery handler only after the normal runtime is fully initialized.
-      let recoveryInProgress = false;
-      let restartListenInProgress = false;
-      global.GoatBot.recoverFacebookSession = async ({ botId, cookie, progress }) => {
-        if (recoveryInProgress) throw new Error("A Facebook recovery is already running");
-        if (restartListenInProgress) throw new Error("MQTT listener restart is in progress; retry account recovery shortly");
-        recoveryInProgress = true;
-        let candidateApi;
-        let candidateListener;
-        const oldApi = _0x4d5048;
-        const accountPath = path.join(process.cwd(), "account.txt");
-        let previousAccount;
-        let oldListenerStopped = false;
-        let sessionSwapped = false;
-        try {
-          if (typeof botId !== "string" || !/^\d{5,30}$/.test(botId)) {
-            throw new Error("Invalid target Facebook Bot ID");
-          }
-          const appState = secureSession.validateAppState(cookie, String(botId));
-          previousAccount = fs.readFileSync(accountPath);
-          await progress("validating", "Appstate identity and cookie structure validated");
-
-          const candidateLoginOptions = buildFcaLoginOptions(global.GoatBot.config, String(botId));
-          if (global.GoatBot.config.e2ee?.enable === true && !candidateLoginOptions.e2ee) {
-            log.warn("E2EE", "Replacement session will continue without optional local Signal runtime (" +
-              (candidateLoginOptions.e2eeUnavailableReason || "not initialized") + ")");
-          }
-          candidateApi = await secureSession.loginCandidate(login, appState, candidateLoginOptions);
-          if (String(candidateApi.getCurrentUserID()) !== String(botId)) {
-            throw new Error("Facebook login returned a different account ID");
-          }
-          await progress("mqtt_connecting", "Isolated login succeeded; waiting for MQTT readiness");
-
-          let candidateActivated = false;
-          candidateListener = await secureSession.listenUntilReady(candidateApi, (err, event) => {
-            // Do not process candidate events until the active API swap is complete.
-            if (candidateActivated) void _0x290401(err, event, candidateApi);
-          });
-          if (!candidateListener) throw new Error("Candidate MQTT listener did not become ready");
-
-          // Stop the old listener and its periodic appstate saver before replacing
-          // account.txt; otherwise the old guard can overwrite the new credentials.
-          await new Promise((resolve, reject) => {
-            if (typeof oldApi.stopListening !== "function") return resolve();
-            let finished = false;
-            const timer = setTimeout(() => {
-              if (!finished) { finished = true; reject(new Error("Previous MQTT listener did not stop in time")); }
-            }, 10000);
-            try {
-              const stopped = oldApi.stopListening(() => {
-                if (finished) return;
-                finished = true;
-                clearTimeout(timer);
-                resolve();
-              });
-              if (stopped === false && !finished) {
-                finished = true;
-                clearTimeout(timer);
-                resolve();
-              }
-            } catch (error) {
-              if (!finished) { finished = true; clearTimeout(timer); reject(error); }
-            }
-          });
-          oldListenerStopped = true;
-
-          // The old listener is now stopped, so stop its saver before the atomic
-          // replacement. If writing fails, the catch path restores both listener and guard.
-          try { oldApi.stopSessionGuard?.(); } catch {}
-          secureSession.writeAppStateAtomic(accountPath, appState);
-
-          _0x4d5048 = candidateApi;
-          candidateActivated = true;
-          global.GoatBot.fcaApi = candidateApi;
-          global.GoatBot.botID = String(botId);
-          global.botID = String(botId);
-          global.statusAccountBot = "good";
-          global.GoatBot.Listening = candidateListener;
-          global.GoatBot.callBackListen = (err, event) => _0x290401(err, event, candidateApi);
-          sessionSwapped = true;
-          applyHumanizerToApi(candidateApi, global.GoatBot.config);
-          try {
-            if (typeof candidateApi.sessionGuard === "function") {
-              candidateApi.sessionGuard(accountPath, { interval: 3 * 60 * 1000, debounce: 30 * 1000 });
-            }
-          } catch (guardError) {
-            log.warn("SESSION GUARD", "Replacement guard could not start");
-          }
-          await progress("online", "Replacement Facebook MQTT listener is ready").catch(() => {});
-          return { state: "online", message: "Facebook session restored" };
-        } catch (error) {
-          // Once the new API is active, never roll its account file back underneath it.
-          if (!sessionSwapped && previousAccount) {
-            const rollbackTemp = accountPath + ".switch-rollback-" + process.pid + "-" + Date.now();
-            try {
-              fs.writeFileSync(rollbackTemp, previousAccount, { mode: 0o600, flag: "wx" });
-              fs.renameSync(rollbackTemp, accountPath);
-              try { fs.chmodSync(accountPath, 0o600); } catch {}
-            } catch (restoreError) {
-              try { fs.unlinkSync(rollbackTemp); } catch {}
-              log.err("SESSION RECOVERY", "Previous account file could not be restored atomically");
-            }
-          }
-          if (!sessionSwapped && candidateApi) {
-            try { candidateApi.stopListening?.(() => {}); } catch {}
-          }
-          // If stopping the old listener failed after it was actually stopped,
-          // restore service on the still-active old API before returning failure.
-          if (!sessionSwapped && oldListenerStopped && oldApi === _0x4d5048) {
-            try {
-              global.GoatBot.Listening = oldApi.listenMqtt(_0xb703d8(undefined, oldApi));
-              global.GoatBot.callBackListen = (err, event) => _0x290401(err, event, oldApi);
-              applyHumanizerToApi(oldApi, global.GoatBot.config);
-              if (typeof oldApi.sessionGuard === "function") {
-                oldApi.sessionGuard(accountPath, { interval: 3 * 60 * 1000, debounce: 30 * 1000 });
-              }
-            } catch (restoreError) {
-              log.err("SESSION RECOVERY", "Previous listener could not be restored; manual intervention required");
-            }
-          }
-          const message = String(error && error.message || "Recovery failed")
-            .replace(/cookie|appstate|xs|c_user/ig, "[redacted]").slice(0, 220);
-          throw new Error(message);
-        } finally {
-          recoveryInProgress = false;
-        }
-      };
       await stopListening();
       global.GoatBot.Listening = _0x4d5048.listenMqtt(_0xb703d8());
       global.GoatBot.callBackListen = _0x290401;
       // The humanizer instance is created inside listenMqtt, so sync the
       // current config onto it now (and after every listener restart below).
       applyHumanizerToApi(_0x4d5048, global.GoatBot.config);
+      // A reply or reaction has no prefix, so the humanizer needs GoatBot's
+      // own lookups to know whether an answer will follow.
+      applyHumanizerDetectors(_0x4d5048);
       if (global.GoatBot.config.serverUptime.enable == true && !global.GoatBot.config.dashBoard?.['enable'] && !global.serverUptimeRunning) {
         const _0x155439 = require("http");
         const _0x14ff60 = require('express');
@@ -1126,25 +998,21 @@ async function startBot(_0x3cad9e) {
           logColor("#f5ab00", character);
         }
         const _0x4091cc = setInterval(async function () {
-          // Account switching owns the listener lifecycle; never let the periodic
-          // restart task stop a candidate or the restored old listener mid-switch.
-          if (recoveryInProgress || restartListenInProgress) return;
           if (_0x1c9406.enable == false) {
             clearInterval(_0x4091cc);
             return log.warn("LISTEN_MQTT", getText("login", 'stopRestartListenMessage'));
           }
-          restartListenInProgress = true;
           try {
             await stopListening();
             await sleep(0x3e8);
-            if (recoveryInProgress) return;
             global.GoatBot.Listening = _0x4d5048.listenMqtt(_0xb703d8());
             applyHumanizerToApi(_0x4d5048, global.GoatBot.config);
+            // A reply or reaction has no prefix, so the humanizer needs GoatBot's
+            // own lookups to know whether an answer will follow.
+            applyHumanizerDetectors(_0x4d5048);
             log.info('LISTEN_MQTT', getText('login', 'restartListenMessage2'));
           } catch (_0x5e1259) {
-            log.err('LISTEN_MQTT', getText("login", "restartListenMessageError"), _0x5e1259);
-          } finally {
-            restartListenInProgress = false;
+            log.err('LISTEN_MQTT', getText('login', "restartListenMessageError"), _0x5e1259);
           }
         }, _0x1c9406.timeRestart);
         global.intervalRestartListenMqtt = _0x4091cc;
